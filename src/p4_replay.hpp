@@ -41,6 +41,7 @@ struct P4Params {
     bool adapt_thr = false;      // mm→thr 自适应票档（Python adapt 臂：大刀重票/碎刀单票）
     double adapt_t1 = 0.30;      // P4_ADAPT_T1：mm>T1 → thr=3
     double adapt_t2 = 0.10;      // P4_ADAPT_T2：T2<mm≤T1 → thr=2；mm≤T2 → 单票
+    bool mech = false;           // mech 臂：路径闭包门控起步（hs1：dcnt0=±1 起步的 SPRT）
 };
 
 struct P4Result {
@@ -268,6 +269,7 @@ struct P4Cut {
     bool ok = false;             // false ≡ Python 返回 None
     std::vector<double> w;
     double b = 0.0;
+    int64_t pa = -1, pb = -1;    // w = C[pa]-C[pb] 的点对下标（eye 兜底/None 时 -1；mech 臂用）
 };
 
 inline P4Cut p4_choose_cut_control_rng(const std::vector<double>& P, int64_t nP,
@@ -349,6 +351,7 @@ inline P4Cut p4_choose_cut_control_rng(const std::vector<double>& P, int64_t nP,
     const int64_t CH = 64;
     double best_score = -1.0, fb_score = -1.0;
     bool has_best = false, has_fb = false;
+    int64_t best_pa = -1, best_pb = -1, fb_pa = -1, fb_pb = -1;
     std::vector<double> best_w, fb_w;
     std::vector<double> Wp, WT, Scol;
     Scol.resize((size_t)ss * 64);   // 列主 (ss, ch≤64)，一次预分配，GEMM 覆盖写
@@ -369,6 +372,7 @@ inline P4Cut p4_choose_cut_control_rng(const std::vector<double>& P, int64_t nP,
         np_gemm_col(Ps.data(), WT.data(), ss, d, ch, Scol.data());
         for (int64_t c = 0; c < ch; c++) {
             const double* Sc = Scol.data() + (size_t)c * ss;
+            const int64_t a = pairs[(size_t)(s0 + c)].first, bb = pairs[(size_t)(s0 + c)].second;
             // 单遍扫描：n_p 计数 + plus/minus 双侧 compact bincount（计数与顺序无关）
             std::memset(cnt_p.data(), 0, (size_t)uc * sizeof(int64_t));
             std::memset(cnt_m.data(), 0, (size_t)uc * sizeof(int64_t));
@@ -412,6 +416,7 @@ inline P4Cut p4_choose_cut_control_rng(const std::vector<double>& P, int64_t nP,
             if (score0 > fb_score) {  // 兜底 = 无过滤纯 ΔH 最优
                 fb_score = score0;
                 fb_w.assign(Wp.begin() + (size_t)c * d, Wp.begin() + (size_t)(c + 1) * d);
+                fb_pa = a; fb_pb = bb;
                 has_fb = true;
             }
             double kills = 0.0;
@@ -426,6 +431,7 @@ inline P4Cut p4_choose_cut_control_rng(const std::vector<double>& P, int64_t nP,
             if (score > best_score) {
                 best_score = score;
                 best_w.assign(Wp.begin() + (size_t)c * d, Wp.begin() + (size_t)(c + 1) * d);
+                best_pa = a; best_pb = bb;
                 has_best = true;
             }
         }
@@ -439,8 +445,8 @@ inline P4Cut p4_choose_cut_control_rng(const std::vector<double>& P, int64_t nP,
                 base_H, best_score, fb_score,
                 wsel ? p4_whex(wsel, d).c_str() : "-");
     }
-    if (has_best) { out.ok = true; out.w = std::move(best_w); out.b = 0.0; }
-    else if (has_fb) { out.ok = true; out.w = std::move(fb_w); out.b = 0.0; }
+    if (has_best) { out.ok = true; out.w = std::move(best_w); out.b = 0.0; out.pa = best_pa; out.pb = best_pb; }
+    else if (has_fb) { out.ok = true; out.w = std::move(fb_w); out.b = 0.0; out.pa = fb_pa; out.pb = fb_pb; }
     return out;
 }
 
@@ -463,6 +469,22 @@ inline std::pair<bool,int64_t> p4_sprt_votes(bool true_plus, double theta, Gener
     int64_t thr = (int64_t)std::ceil(std::log((1.0 - delta) / delta)
                                      / std::log((1.0 - theta) / theta));
     return p4_sprt_votes_thr(true_plus, theta, rng, thr, rmax);
+}
+
+// mech 臂专用：带符号 dcnt0 起步的 SPRT（hs1：路径闭包见证链 → 链向 ±1 起步）。
+// |dcnt0| < thr 保证 ≥1 张交互票；dcnt0=0 时游走/平局/RMAX 语义与 p4_sprt_votes_thr 逐位一致
+//（独立实现，原函数不改动）。
+inline std::pair<bool,int64_t> p4_sprt_votes_thr_d0(bool true_plus, double theta, GeneratorNp& rng,
+                                                    int64_t thr, int64_t rmax, int64_t dcnt0) {
+    int64_t dcnt = dcnt0, v = 0;
+    for (;;) {
+        v += 1;
+        dcnt += (rng.random() < 1.0 - theta) ? 1 : -1;
+        int64_t ad = dcnt >= 0 ? dcnt : -dcnt;
+        if (ad >= thr || v >= rmax) break;
+    }
+    bool applied = (dcnt > 0) ? true_plus : !true_plus;
+    return {applied, v};
 }
 
 // ---------------- run_replay（p4_hybrid_geom.py run_replay，lam/control 臂） ----------------
@@ -491,6 +513,11 @@ inline P4Result p4_run_replay(const float* C, int64_t k, int64_t d,
     int64_t Q = 0, votes = 0, n_wrong = 0, n_res = 0;
     int64_t final_lab = -1;
     bool has_final = false;
+
+    // mech 臂：已蕴含点对有向边的传递闭包。reach[i][j]=1 ⇔ 已有 i≻j 的见证链
+    //（i≻j 断言在真实 u 下成立的方向；对角恒 0，环上双向时门控自然关闭）。
+    std::vector<std::vector<char>> reach;
+    if (pm.mech) reach.assign((size_t)k, std::vector<char>((size_t)k, 0));
 
     // 复用缓冲
     std::vector<int64_t> counts((size_t)k, 0);
@@ -567,6 +594,26 @@ inline P4Result p4_run_replay(const float* C, int64_t k, int64_t d,
             if (p4_dbg_on())
                 fprintf(stderr, "SPRT tp %d ap %d v %lld mm %.3f thr %lld\n",
                         true_plus ? 1 : 0, applied ? 1 : 0, (long long)v, mm, (long long)thr_eff);
+        } else if (pm.mech) {
+            // mech 门控：当前刀恰为点对 cut (pa,pb) 且闭包已有单侧见证链 → 链向 ±1 起步（hs1）；
+            // clip |dcnt0| ≤ thr-1 保 ≥1 张交互票；无链/双向（环）→ dcnt0=0 全价 SPRT。
+            int64_t thr = (int64_t)std::ceil(std::log((1.0 - pm.sprt_delta) / pm.sprt_delta)
+                                             / std::log((1.0 - theta) / theta));
+            int64_t dcnt0 = 0;
+            if (cut.pa >= 0 && cut.pa != cut.pb) {
+                bool fw = reach[(size_t)cut.pa][(size_t)cut.pb] != 0;   // 链 pa≻pb → 支持 true_plus
+                bool bw = reach[(size_t)cut.pb][(size_t)cut.pa] != 0;
+                if (fw != bw) {
+                    dcnt0 = fw ? 1 : -1;
+                    if (thr > 1 && dcnt0 > thr - 1) dcnt0 = thr - 1;
+                    if (thr > 1 && dcnt0 < -(thr - 1)) dcnt0 = -(thr - 1);
+                }
+            }
+            auto rv = p4_sprt_votes_thr_d0(true_plus, theta, rng, thr, pm.rmax, dcnt0);
+            applied = rv.first; v = rv.second;
+            if (p4_dbg_on())
+                fprintf(stderr, "SPRT tp %d ap %d v %lld dcnt0 %lld\n",
+                        true_plus ? 1 : 0, applied ? 1 : 0, (long long)v, (long long)dcnt0);
         } else {
             auto rv = p4_sprt_votes(true_plus, theta, rng, pm.sprt_delta, pm.rmax);
             applied = rv.first; v = rv.second;
@@ -576,6 +623,20 @@ inline P4Result p4_run_replay(const float* C, int64_t k, int64_t d,
         }
         votes += v; Q += 1;
         if (applied != true_plus) n_wrong++;
+        // mech：applied 确立一条方向边（applied=true ⇔ pa≻pb），增量更新传递闭包 O(k²)
+        if (pm.mech && cut.pa >= 0) {
+            int64_t eu = applied ? cut.pa : cut.pb;
+            int64_t ev = applied ? cut.pb : cut.pa;
+            if (eu != ev && !reach[(size_t)eu][(size_t)ev]) {
+                for (int64_t i = 0; i < k; i++) {
+                    if (!(i == eu || reach[(size_t)i][(size_t)eu])) continue;  // i ⇒ eu
+                    const char* rvv = reach[(size_t)ev].data();
+                    char* ri = reach[(size_t)i].data();
+                    for (int64_t j = 0; j < k; j++)
+                        if (j == ev || rvv[j]) ri[j] = 1;                       // i ⇒ ev ⇒ j
+                }
+            }
+        }
         double s = applied ? 1.0 : -1.0;
         // mask = s * (P @ w - b) >= 0（Pw 已在应答前算好，此处复用）
         double tm_ = p4_now();

@@ -93,6 +93,7 @@ int main(int argc, char** argv) {
     int64_t arm_id; double lam;
     P4ScoreMode score_mode = P4_SM_ENTROPY;
     bool adapt_thr = false;
+    bool mech = false;
     if (arm == "control") { arm_id = 2; lam = 0.0; }
     else if (arm == "lam05") { arm_id = 4; lam = 0.5; }
     else if (arm == "lam1") { arm_id = 8; lam = 1.0; }
@@ -105,6 +106,7 @@ int main(int argc, char** argv) {
     else if (arm == "dsm2") { arm_id = 22; lam = 2.0; score_mode = P4_SM_ENTROPY_SMOOTH; }
     else if (arm == "adapt0") { arm_id = 23; lam = 0.0; adapt_thr = true; }
     else if (arm == "adapt2") { arm_id = 24; lam = 2.0; adapt_thr = true; }
+    else if (arm == "mech2") { arm_id = 30; lam = 2.0; mech = true; }
     else { fprintf(stderr, "unsupported arm %s（hybrid/softb 未移植）\n", arm.c_str()); return 2; }
 
     // 解析 thetas
@@ -127,6 +129,7 @@ int main(int argc, char** argv) {
     pm.qmax = qmax;
     pm.score_mode = score_mode;
     pm.adapt_thr = adapt_thr;
+    pm.mech = mech;
 
     // 数据 → C（预处理计时：load+skyline，一次性）
     int64_t k = 0, d = 0;
