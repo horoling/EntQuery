@@ -15,6 +15,7 @@
 #include <cstdint>
 #include <cstring>
 #include <cstdlib>
+#include <array>
 #include <mutex>
 #include <thread>
 #include <atomic>
@@ -72,6 +73,7 @@ int main(int argc, char** argv) {
     if (argc < 3) { fprintf(stderr, "usage: %s <name> <data.txt|skybin> [flags]\n", argv[0]); return 2; }
     std::string name = argv[1], datapath = argv[2];
     std::string out = "out_replay.csv", arm = "lam2", thetas_s = "0.15", skybin;
+    std::string cutlog_out, cutlog_in, adjfile, dumpC;
     int64_t trials = 100, particles = 100000, seed = 42, qmax = 120, dbg_trial = -1, par = 0;
     for (int i = 3; i < argc; i++) {
         std::string a = argv[i];
@@ -86,6 +88,10 @@ int main(int argc, char** argv) {
         else if (a == "--skybin") skybin = next();
         else if (a == "--debug-trial") dbg_trial = atoll(next());
         else if (a == "--par") par = atoll(next());
+        else if (a == "--cutlog-out") cutlog_out = next();
+        else if (a == "--cutlog-in") cutlog_in = next();
+        else if (a == "--adj") adjfile = next();
+        else if (a == "--dump-C") dumpC = next();
         else { fprintf(stderr, "unknown flag %s\n", a.c_str()); return 2; }
     }
 
@@ -93,6 +99,7 @@ int main(int argc, char** argv) {
     int64_t arm_id; double lam;
     P4ScoreMode score_mode = P4_SM_ENTROPY;
     bool adapt_thr = false;
+    bool use_adj = false;
     bool mech = false;
     if (arm == "control") { arm_id = 2; lam = 0.0; }
     else if (arm == "lam05") { arm_id = 4; lam = 0.5; }
@@ -107,6 +114,8 @@ int main(int argc, char** argv) {
     else if (arm == "adapt0") { arm_id = 23; lam = 0.0; adapt_thr = true; }
     else if (arm == "adapt2") { arm_id = 24; lam = 2.0; adapt_thr = true; }
     else if (arm == "mech2") { arm_id = 30; lam = 2.0; mech = true; }
+    else if (arm == "mech0") { arm_id = 30; lam = 2.0; }   // mech2 的配对对照：同 arm_id 流，无门控起步
+    else if (arm == "adj2") { arm_id = 25; lam = 2.0; use_adj = true; }
     else { fprintf(stderr, "unsupported arm %s（hybrid/softb 未移植）\n", arm.c_str()); return 2; }
 
     // 解析 thetas
@@ -148,6 +157,47 @@ int main(int argc, char** argv) {
         }
         t_prep = p4_now() - tp0;
     }
+
+    // --dump-C：导出与实验同源的 C 矩阵（Python 邻接预计算输入），导出即退出
+    if (!dumpC.empty()) {
+        FILE* df = fopen(dumpC.c_str(), "w");
+        if (!df) { fprintf(stderr, "dump-C open fail\n"); return 1; }
+        fprintf(df, "%lld %lld\n", (long long)k, (long long)d);
+        for (int64_t i = 0; i < k; i++) {
+            for (int64_t j = 0; j < d; j++)
+                fprintf(df, j ? " %.9g" : "%.9g", (double)C[(size_t)i * d + j]);
+            fprintf(df, "\n");
+        }
+        fclose(df);
+        fprintf(stderr, "dumped C to %s (k=%lld d=%lld)\n", dumpC.c_str(), (long long)k, (long long)d);
+        return 0;
+    }
+
+    // --adj：加载邻接对表（compute_adjacency.py 输出：首行 "k d na"，随后 na 行 "a b"）
+    std::vector<unsigned char> adjmat;
+    if (use_adj) {
+        if (adjfile.empty()) { fprintf(stderr, "arm %s 需要 --adj <file>\n", arm.c_str()); return 2; }
+        FILE* af = fopen(adjfile.c_str(), "r");
+        if (!af) { fprintf(stderr, "adj open fail\n"); return 1; }
+        int64_t ak = 0, ad = 0, na = 0;
+        if (fscanf(af, "%lld %lld %lld", &ak, &ad, &na) != 3 || ak != k || ad != d) {
+            fprintf(stderr, "adj k/d mismatch (file %lld/%lld vs C %lld/%lld)\n",
+                    (long long)ak, (long long)ad, (long long)k, (long long)d);
+            fclose(af); return 1;
+        }
+        adjmat.assign((size_t)ak * ak, 0);
+        for (int64_t e = 0; e < na; e++) {
+            int64_t x, y;
+            if (fscanf(af, "%lld %lld", &x, &y) != 2 || x < 0 || y < 0 || x >= k || y >= k) {
+                fprintf(stderr, "adj bad pair at %lld\n", (long long)e); fclose(af); return 1;
+            }
+            adjmat[(size_t)x * k + y] = 1; adjmat[(size_t)y * k + x] = 1;
+        }
+        fclose(af);
+        pm.adjmat = adjmat.data();
+        fprintf(stderr, "adj loaded: %lld pairs (k=%lld)\n", (long long)na, (long long)k);
+    }
+
     uint32_t tag = crc32_zlib(name) & 0x7FFFFFFFu;
     // --par 默认 = min(hardware_concurrency, 8)；>1 时 GEMM 核内线程降 1（防 N×8 超订阅）
     if (par <= 0) {
@@ -160,6 +210,29 @@ int main(int argc, char** argv) {
             "thetas=%s delta=%g par=%lld ===\n", name.c_str(), (long long)k, (long long)d,
             (long long)particles, (long long)trials, arm.c_str(), (long long)arm_id,
             thetas_s.c_str(), delta, (long long)par);
+
+    // 外生刀序列（配对实验）：cutlog-in 读入 per-trial 刀序列（trial,qidx,pa,pb,applied）
+    std::vector<std::vector<std::array<int64_t,3>>> extlog;
+    if (!cutlog_in.empty()) {
+        FILE* lf = fopen(cutlog_in.c_str(), "r");
+        if (!lf) { fprintf(stderr, "cutlog open fail\n"); return 1; }
+        char line[128];
+        while (fgets(line, sizeof line, lf)) {
+            int64_t tr, qi, pa, pb; int ap;
+            if (sscanf(line, "%lld,%lld,%lld,%lld,%d", &tr, &qi, &pa, &pb, &ap) != 5) continue;
+            if ((size_t)tr >= extlog.size()) extlog.resize((size_t)tr + 1);
+            extlog[(size_t)tr].push_back({pa, pb, (int64_t)ap});
+        }
+        fclose(lf);
+        if ((int64_t)extlog.size() < trials) {
+            fprintf(stderr, "cutlog has %zu trials < --trials %lld\n", extlog.size(), (long long)trials);
+            return 1;
+        }
+    }
+    FILE* cutlog_f = cutlog_out.empty() ? nullptr : fopen(cutlog_out.c_str(), "w");
+    if (cutlog_f) fprintf(cutlog_f, "trial,qidx,pa,pb\n");
+    std::mutex cutlog_mtx;
+    if (cutlog_f && thetas.size() > 1) { fprintf(stderr, "cutlog-out 支持单 theta\n"); return 1; }
 
     double tw0 = p4_now();
     FILE* f = fopen(out.c_str(), "w");
@@ -195,8 +268,26 @@ int main(int argc, char** argv) {
             GeneratorNp rng({(uint64_t)seed, (uint64_t)trial, (uint64_t)arm_id,
                              (uint64_t)(int64_t)(theta * 100.0), tag});
             P4_DBG_ON = (par == 1 && trial == dbg_trial) ? trial : -1;
+            P4ExtCuts ext;
+            P4ExtCuts* extp = nullptr;
+            if (cutlog_f) {                                  // 导出：正常选刀并记录
+                ext.record = true;
+                extp = &ext;
+            } else if (!cutlog_in.empty()) {                 // 重放：按外生序列取刀+固定裁决
+                for (auto& tr3 : extlog[(size_t)trial]) {
+                    ext.pa.push_back(tr3[0]); ext.pb.push_back(tr3[1]);
+                    ext.applied.push_back((char)tr3[2]);
+                }
+                extp = &ext;
+            }
             P4Result r = p4_run_replay(C.data(), k, d, u_star, lam, theta,
-                                       P0, lab0, rng, pm);
+                                       P0, lab0, rng, pm, extp);
+            if (cutlog_f) {
+                std::lock_guard<std::mutex> lk(cutlog_mtx);
+                for (size_t qi = 0; qi < ext.pa.size(); qi++)
+                    fprintf(cutlog_f, "%lld,%zu,%lld,%lld,%d\n", (long long)trial, qi,
+                            (long long)ext.pa[qi], (long long)ext.pb[qi], ext.applied[qi]);
+            }
             P4_DBG_ON = -1;
             res[(size_t)trial * nth + ti] = r;
         }
@@ -230,6 +321,7 @@ int main(int argc, char** argv) {
         }
     }
     fclose(f);
+    if (cutlog_f) fclose(cutlog_f);
     // 简明计时汇总（Q=总交互数/票数口径，与 p4_hybrid_geom.py 汇总一致；
     // interact 为 CPU 累计：串行 = wall，并行时 ÷par 才是每题可比口径）
     {

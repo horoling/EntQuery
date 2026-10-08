@@ -42,6 +42,9 @@ struct P4Params {
     double adapt_t1 = 0.30;      // P4_ADAPT_T1：mm>T1 → thr=3
     double adapt_t2 = 0.10;      // P4_ADAPT_T2：T2<mm≤T1 → thr=2；mm≤T2 → 单票
     bool mech = false;           // mech 臂：路径闭包门控起步（hs1：dcnt0=±1 起步的 SPRT）
+    const unsigned char* adjmat = nullptr;  // 邻接过滤（k×k，--adj 预计算；null=不过滤）。
+                                             // 依据：共享 facet 是 conv(C) 全局几何性质，
+                                             // 非相邻对在任意凸可行域内保持非相邻（静态可筛）。
 };
 
 struct P4Result {
@@ -279,7 +282,8 @@ inline P4Cut p4_choose_cut_control_rng(const std::vector<double>& P, int64_t nP,
                                        int64_t K, int64_t sub, int64_t min_kills, double lam,
                                        std::vector<int64_t>& counts_scratch,
                                        P4ScoreMode sm = P4_SM_ENTROPY,
-                                       double dsm_alpha = 1.0) {
+                                       double dsm_alpha = 1.0,
+                                       const unsigned char* adjmat = nullptr) {
     P4Cut out;
     counts_scratch.assign((size_t)k, 0);
     // counts = np.bincount(lab, minlength=k)
@@ -343,10 +347,21 @@ inline P4Cut p4_choose_cut_control_rng(const std::vector<double>& P, int64_t nP,
     // pairs = [(a,b) for i,a in enumerate(top) for b in top[i+1:]]
     int64_t L = (int64_t)top.size();
     std::vector<std::pair<int64_t,int64_t>> pairs;
-    pairs.reserve((size_t)(L * (L - 1) / 2));
-    for (int64_t i = 0; i < L; i++)
-        for (int64_t j = i + 1; j < L; j++)
-            pairs.push_back({top[(size_t)i], top[(size_t)j]});
+    if (adjmat) {
+        // 邻接过滤：只枚举 conv(C) 内 facet 相邻的对（非相邻对切平面必穿过第三候选区域
+        // 内部=脏切，且该性质静态、不随可行域收缩改变）。top-K 内无相邻对时退回全对，
+        // 防止提前终止改变结束口径。
+        for (int64_t i = 0; i < L; i++)
+            for (int64_t j = i + 1; j < L; j++)
+                if (adjmat[(size_t)top[(size_t)i] * (size_t)k + (size_t)top[(size_t)j]])
+                    pairs.push_back({top[(size_t)i], top[(size_t)j]});
+    }
+    if (pairs.empty()) {
+        pairs.reserve((size_t)(L * (L - 1) / 2));
+        for (int64_t i = 0; i < L; i++)
+            for (int64_t j = i + 1; j < L; j++)
+                pairs.push_back({top[(size_t)i], top[(size_t)j]});
+    }
 
     const int64_t CH = 64;
     double best_score = -1.0, fb_score = -1.0;
@@ -488,11 +503,20 @@ inline std::pair<bool,int64_t> p4_sprt_votes_thr_d0(bool true_plus, double theta
 }
 
 // ---------------- run_replay（p4_hybrid_geom.py run_replay，lam/control 臂） ----------------
+// 外生刀序列（配对实验用）：ext->record=false 时选刀不从 RNG 抽（不消耗随机数），按 ext 给定的
+// (pa,pb) 逐问取刀，w=C[pa]-C[pb] 重算（与 choose_cut 内 Cf 差逐位同式）；序列用尽即按
+// cut=None 口径结束。ext->record=true 为导出模式：正常选刀并逐问 push 到 ext。
+struct P4ExtCuts {
+    std::vector<int64_t> pa, pb;
+    std::vector<char> applied;   // 重放模式：固定裁决（=导出运行的 applied），轨迹与导出运行逐问一致
+    bool record = false;         // true=导出模式（正常选刀+逐问 push）；false=重放模式（按 pa/pb 取刀）
+};
 inline P4Result p4_run_replay(const float* C, int64_t k, int64_t d,
                               const std::vector<double>& u_star,
                               double lam, double theta,
                               const std::vector<double>& P0, const std::vector<int32_t>& lab0,
-                              GeneratorNp& rng, const P4Params& pm) {
+                              GeneratorNp& rng, const P4Params& pm,
+                              P4ExtCuts* ext = nullptr) {
     std::vector<double> P = P0;
     std::vector<int32_t> lab = lab0;
     int64_t nP = (int64_t)lab0.size();
@@ -564,10 +588,32 @@ inline P4Result p4_run_replay(const float* C, int64_t k, int64_t d,
         // ---- 选刀（lam2 走 choose_cut_control_rng(lam=2.0)）----
         double tq_ = p4_now();   // 每问交互段包络（RI harness start/stop_timer 口径）
         double tc_ = p4_now();
-        P4Cut cut = p4_choose_cut_control_rng(P, nP, lab, C, k, d, rng,
-                                              pm.K, pm.sub, /*min_kills=*/0, lam, counts);
+        P4Cut cut;
+        if (ext && !ext->record) {   // 重放模式：按外生序列取刀，不消耗 RNG
+            if (Q >= (int64_t)ext->pa.size()) {
+                p4_prof_add(&P4Prof::interact, p4_now() - tq_);
+                break;            // 序列用尽 → cut=None 同口径结束
+            }
+            cut.ok = true;
+            cut.pa = ext->pa[(size_t)Q]; cut.pb = ext->pb[(size_t)Q];
+            if (cut.pa < 0 || cut.pb < 0) {   // eye 兜底刀不会入 log；防御性终止
+                p4_prof_add(&P4Prof::interact, p4_now() - tq_);
+                break;
+            }
+            cut.w.assign((size_t)d, 0.0);
+            for (int64_t j = 0; j < d; j++)
+                cut.w[(size_t)j] = (double)C[(size_t)cut.pa * d + j]
+                                 - (double)C[(size_t)cut.pb * d + j];
+            cut.b = 0.0;
+        }
+        if (!ext || ext->record) {
+            cut = p4_choose_cut_control_rng(P, nP, lab, C, k, d, rng,
+                                            pm.K, pm.sub, /*min_kills=*/0, lam, counts,
+                                            pm.score_mode, pm.dsm_alpha, pm.adjmat);
+        }
         p4_prof_add(&P4Prof::choose, p4_now() - tc_);
         if (!cut.ok) { p4_prof_add(&P4Prof::interact, p4_now() - tq_); break; }  // cut is None → 以 qmax 兜底口径结束
+        if (ext && ext->record) { ext->pa.push_back(cut.pa); ext->pb.push_back(cut.pb); }  // 只记录真刀
         // ---- 应答 ----
         double wd = np_ddot(cut.w.data(), u_star.data(), d);
         bool true_plus = wd >= cut.b;
@@ -622,6 +668,8 @@ inline P4Result p4_run_replay(const float* C, int64_t k, int64_t d,
                         true_plus ? 1 : 0, applied ? 1 : 0, (long long)v);
         }
         votes += v; Q += 1;
+        if (ext && !ext->record) applied = ext->applied[(size_t)Q - 1] != 0;  // 固定裁决：轨迹与导出运行一致
+        if (ext && ext->record) ext->applied.push_back(applied ? 1 : 0);
         if (applied != true_plus) n_wrong++;
         // mech：applied 确立一条方向边（applied=true ⇔ pa≻pb），增量更新传递闭包 O(k²)
         if (pm.mech && cut.pa >= 0) {
