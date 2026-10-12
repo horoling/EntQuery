@@ -5,6 +5,7 @@
 // 全部种子流 pertrial 派生（无跨 trial 共享 RNG 状态）→ --par 任意线程数结果逐位不变。
 // 用法：test_replay <name> <data.txt> --out <csv> [--trials 100] [--thetas 0.15]
 //       [--arm lam2] [--particles 100000] [--seed 42] [--qmax 120] [--skybin <bin>]
+//       [--adj-2d] d=2 时只考虑上包络相邻问题对（内部自动计算，免 --adj 文件；d≠2 报错）
 //       [--skybin] 调试用：从 ref_sky bin 读 C（跳过 txt→skyline），隔离引擎与预处理。
 //       [--par N] trial 间并行（默认=min(hc,8)；1=串行；>1 时 GEMM 核内线程自动降 1）
 // env P4_SPRT_DELTA（默认 1e-3，同 Python）。
@@ -74,6 +75,7 @@ int main(int argc, char** argv) {
     std::string name = argv[1], datapath = argv[2];
     std::string out = "out_replay.csv", arm = "lam2", thetas_s = "0.15", skybin;
     std::string cutlog_out, cutlog_in, adjfile, dumpC;
+    bool adj_2d = false;
     int64_t trials = 100, particles = 100000, seed = 42, qmax = 120, dbg_trial = -1, par = 0;
     for (int i = 3; i < argc; i++) {
         std::string a = argv[i];
@@ -91,6 +93,7 @@ int main(int argc, char** argv) {
         else if (a == "--cutlog-out") cutlog_out = next();
         else if (a == "--cutlog-in") cutlog_in = next();
         else if (a == "--adj") adjfile = next();
+        else if (a == "--adj-2d") adj_2d = true;
         else if (a == "--dump-C") dumpC = next();
         else { fprintf(stderr, "unknown flag %s\n", a.c_str()); return 2; }
     }
@@ -100,7 +103,6 @@ int main(int argc, char** argv) {
     P4ScoreMode score_mode = P4_SM_ENTROPY;
     bool adapt_thr = false;
     bool use_adj = false;
-    bool mech = false;
     if (arm == "control") { arm_id = 2; lam = 0.0; }
     else if (arm == "lam05") { arm_id = 4; lam = 0.5; }
     else if (arm == "lam1") { arm_id = 8; lam = 1.0; }
@@ -113,8 +115,7 @@ int main(int argc, char** argv) {
     else if (arm == "dsm2") { arm_id = 22; lam = 2.0; score_mode = P4_SM_ENTROPY_SMOOTH; }
     else if (arm == "adapt0") { arm_id = 23; lam = 0.0; adapt_thr = true; }
     else if (arm == "adapt2") { arm_id = 24; lam = 2.0; adapt_thr = true; }
-    else if (arm == "mech2") { arm_id = 30; lam = 2.0; mech = true; }
-    else if (arm == "mech0") { arm_id = 30; lam = 2.0; }   // mech2 的配对对照：同 arm_id 流，无门控起步
+    else if (arm == "mech0") { arm_id = 30; lam = 2.0; }   // 选刀同 lam2 的对照臂（arm_id 换种波动基线/配对重放）
     else if (arm == "adj2") { arm_id = 25; lam = 2.0; use_adj = true; }
     else { fprintf(stderr, "unsupported arm %s（hybrid/softb 未移植）\n", arm.c_str()); return 2; }
 
@@ -138,7 +139,6 @@ int main(int argc, char** argv) {
     pm.qmax = qmax;
     pm.score_mode = score_mode;
     pm.adapt_thr = adapt_thr;
-    pm.mech = mech;
 
     // 数据 → C（预处理计时：load+skyline，一次性）
     int64_t k = 0, d = 0;
@@ -171,6 +171,49 @@ int main(int argc, char** argv) {
         fclose(df);
         fprintf(stderr, "dumped C to %s (k=%lld d=%lld)\n", dumpC.c_str(), (long long)k, (long long)d);
         return 0;
+    }
+
+    // --adj-2d：d=2 时内部计算上包络（upper envelope）相邻对并填 adjmat（免 --adj 文件）。
+    // 包络持有序列逐字复刻对照脚本 adj_only.py 的 envelope_order：
+    // 得分线 value(u)=u*x+(1-u)*y → 斜率 m=x−y、截距 b=y；m 升序、同 m 取大 b 先
+    // （lexsort((-b, m))）；栈内新线与次栈顶交点不晚于栈顶与次栈顶交点则弹栈顶；
+    // 单元素遇平行线弹栈（IEEE 语义：x/0=±inf、0/0=NaN，与 numpy 标量一致）。
+    std::vector<unsigned char> adj2d_mat;
+    if (adj_2d) {
+        if (!adjfile.empty()) { fprintf(stderr, "--adj-2d 与 --adj 互斥\n"); return 2; }
+        if (d != 2) { fprintf(stderr, "--adj-2d 仅支持 d=2（当前 d=%lld）\n", (long long)d); return 2; }
+        std::vector<int64_t> order((size_t)k);
+        std::vector<double> mv((size_t)k), bv((size_t)k);
+        for (int64_t i = 0; i < k; i++) {
+            mv[(size_t)i] = (double)C[(size_t)i * 2] - (double)C[(size_t)i * 2 + 1];
+            bv[(size_t)i] = (double)C[(size_t)i * 2 + 1];
+            order[(size_t)i] = i;
+        }
+        std::stable_sort(order.begin(), order.end(), [&](int64_t p, int64_t q) {
+            if (mv[(size_t)p] != mv[(size_t)q]) return mv[(size_t)p] < mv[(size_t)q];
+            return bv[(size_t)p] > bv[(size_t)q];
+        });
+        std::vector<int64_t> keep;
+        for (int64_t i : order) {
+            while (keep.size() >= 2) {
+                int64_t i1 = keep[keep.size() - 1], i2 = keep[keep.size() - 2];
+                double u_new = (bv[(size_t)i2] - bv[(size_t)i]) / (mv[(size_t)i] - mv[(size_t)i2]);
+                double u_old = (bv[(size_t)i2] - bv[(size_t)i1]) / (mv[(size_t)i1] - mv[(size_t)i2]);
+                if (u_new <= u_old) keep.pop_back();
+                else break;
+            }
+            while (keep.size() == 1 && fabs(mv[(size_t)keep[0]] - mv[(size_t)i]) < 1e-15)
+                keep.pop_back();
+            keep.push_back(i);
+        }
+        // 邻接矩阵 = 包络序连续对（对称，布局同 --adj 文件路径）
+        adj2d_mat.assign((size_t)k * k, 0);
+        for (size_t e = 0; e + 1 < keep.size(); e++) {
+            int64_t x = keep[e], y = keep[e + 1];
+            adj2d_mat[(size_t)x * k + y] = 1; adj2d_mat[(size_t)y * k + x] = 1;
+        }
+        pm.adjmat = adj2d_mat.data();
+        fprintf(stderr, "adj-2d envelope: %zu pairs (k=%lld)\n", keep.size() - 1, (long long)k);
     }
 
     // --adj：加载邻接对表（compute_adjacency.py 输出：首行 "k d na"，随后 na 行 "a b"）
