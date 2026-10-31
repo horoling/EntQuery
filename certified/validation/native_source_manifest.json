@@ -1,0 +1,30 @@
+{
+  "origin": "entquery_dynamic_credit_20261031/source",
+  "unchanged_except_trailing_newlines": true,
+  "source_sha256": {
+    "p4_replay.hpp": "0967589765e0495699bf3a314b22c37de0f0439a1bc3686a952de6663d9bb0bb",
+    "entquery_rejection_auditor.cpp": "8327f35f1bfdea35f56898c5642c85ce869611165c480f68252af847ce98a7f4",
+    "max_tree.hpp": "446528e8a59a620e48c8e80c9d37d60c9a188a7af2b124e35d9f59939f04e62a",
+    "rng_np.hpp": "dae9243cc33877cd93f61d7efda4204d3506e96372717d603c5d88ba034ca2e8",
+    "semantic_gap.hpp": "c5d58bc11c4002ec727307e5705fef04b91f1fa2556704453badb33368714718",
+    "soft_region_smc.hpp": "2e6fcac6e6ddf288da78f2837e92b0591be92ba910eef74f7e5ee62c052ab492",
+    "ziggurat_tables_np.h": "9f8b114014b8475777e88c6af80e126654fe0753693d6eabba365d3c4051236c",
+    "blas_np.hpp": "0ba298eb4fb4f1657fe91ce45239dd8545f8b3a9f101b44da914453ce1e46f09",
+    "entquery_smc_backend.cpp": "53a36944eca18a2242c730f9c04c9b38136d4fd2281c1ad165b649ffa0589bff",
+    "rng_np.cpp": "92e0cfe5ba246c9b95dc09c78098f6ea84fe00bf3198035fd4e1db8de9327030",
+    "np_math.hpp": "950e93be4e7541cdc47c5600d05a366ef10c210255095c936d5ffddf7fbeac59"
+  },
+  "published_sha256": {
+    "p4_replay.hpp": "0967589765e0495699bf3a314b22c37de0f0439a1bc3686a952de6663d9bb0bb",
+    "entquery_rejection_auditor.cpp": "8327f35f1bfdea35f56898c5642c85ce869611165c480f68252af847ce98a7f4",
+    "max_tree.hpp": "b32458198bd83400d27b5f6511ce79be30a2e8b6ee0a9b2b68912e600f0ceabf",
+    "rng_np.hpp": "dae9243cc33877cd93f61d7efda4204d3506e96372717d603c5d88ba034ca2e8",
+    "semantic_gap.hpp": "c5d58bc11c4002ec727307e5705fef04b91f1fa2556704453badb33368714718",
+    "soft_region_smc.hpp": "2e6fcac6e6ddf288da78f2837e92b0591be92ba910eef74f7e5ee62c052ab492",
+    "ziggurat_tables_np.h": "9f8b114014b8475777e88c6af80e126654fe0753693d6eabba365d3c4051236c",
+    "blas_np.hpp": "0ba298eb4fb4f1657fe91ce45239dd8545f8b3a9f101b44da914453ce1e46f09",
+    "entquery_smc_backend.cpp": "53a36944eca18a2242c730f9c04c9b38136d4fd2281c1ad165b649ffa0589bff",
+    "rng_np.cpp": "92e0cfe5ba246c9b95dc09c78098f6ea84fe00bf3198035fd4e1db8de9327030",
+    "np_math.hpp": "950e93be4e7541cdc47c5600d05a366ef10c210255095c936d5ffddf7fbeac59"
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "passed": true,
+  "backup_and_original_inputs_unchanged": true,
+  "no_new_user_answers": true,
+  "no_production_default_changes": true,
+  "exact_forward_reverse_integrals_identical": true,
+  "rational_volume_conservation_and_likelihood_checks": true,
+  "rows": [
+    {
+      "trial": 38,
+      "Q": 21,
+      "candidate": 1443,
+      "certified": true,
+      "exact_order_invariance": true,
+      "certified_seconds": 0.36959762500191573,
+      "shared_loading_seconds": 0.008923250003135763,
+      "extra_validation_seconds": 0.7261800419946667,
+      "old_rejection_sampling_seconds": 178.66322516600002,
+      "posterior_lower": "0.996816606087632269348581144130",
+      "posterior_upper": "0.996816606087632269348581144139"
+    },
+    {
+      "trial": 43,
+      "Q": 31,
+      "candidate": 65,
+      "certified": true,
+      "exact_order_invariance": true,
+      "certified_seconds": 0.45028658299997915,
+      "shared_loading_seconds": 0.008923250003135763,
+      "extra_validation_seconds": 1.1249218750017462,
+      "old_rejection_sampling_seconds": 74.399973625,
+      "posterior_lower": "0.997742008588502399754804952777",
+      "posterior_upper": "0.997742008588502399754804952788"
+    }
+  ]
+}

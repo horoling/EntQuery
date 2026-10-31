@@ -1,0 +1,179 @@
+{
+  "passed": true,
+  "settings": {
+    "theta": 0.05,
+    "lambda_": 2,
+    "particles": 100000,
+    "policy": "borrow_rollout (unchanged)",
+    "certification": "auto",
+    "rho": 0.1
+  },
+  "all_12_correct": true,
+  "no_abstentions": true,
+  "all_question_and_posterior_trajectories_identical": true,
+  "all_Q_and_repeats_identical": true,
+  "unrelated_preexisting_changes_preserved": true,
+  "groups": [
+    {
+      "dataset": "gas",
+      "users": 5,
+      "mean_Q": 4.8,
+      "correct": 5,
+      "abstentions": 0,
+      "Q": 24,
+      "R": 0,
+      "immediate_repeat_rate": 0.0,
+      "terminal_violations": 0,
+      "audit_seconds": 0.05086624899558956,
+      "geometry_returns": 0
+    },
+    {
+      "dataset": "4d100k",
+      "users": 7,
+      "mean_Q": 20.428571428571427,
+      "correct": 7,
+      "abstentions": 0,
+      "Q": 143,
+      "R": 7,
+      "immediate_repeat_rate": 0.04895104895104895,
+      "terminal_violations": 0,
+      "audit_seconds": 2.477355955998064,
+      "geometry_returns": 7
+    }
+  ],
+  "records": [
+    {
+      "dataset": "gas",
+      "trial": 0,
+      "Q": 5,
+      "correct": true,
+      "immediate_repeats": 0,
+      "posterior_and_question_trajectory_identical": true,
+      "method": "rejection_sampling",
+      "new_audit_seconds": 0.011195707993465476,
+      "full_loop_seconds": 0.7346192920012982
+    },
+    {
+      "dataset": "gas",
+      "trial": 1,
+      "Q": 2,
+      "correct": true,
+      "immediate_repeats": 0,
+      "posterior_and_question_trajectory_identical": true,
+      "method": "rejection_sampling",
+      "new_audit_seconds": 0.008826207995298319,
+      "full_loop_seconds": 0.1880276249939925
+    },
+    {
+      "dataset": "gas",
+      "trial": 2,
+      "Q": 4,
+      "correct": true,
+      "immediate_repeats": 0,
+      "posterior_and_question_trajectory_identical": true,
+      "method": "rejection_sampling",
+      "new_audit_seconds": 0.009356499998830259,
+      "full_loop_seconds": 0.2798422500054585
+    },
+    {
+      "dataset": "gas",
+      "trial": 3,
+      "Q": 8,
+      "correct": true,
+      "immediate_repeats": 0,
+      "posterior_and_question_trajectory_identical": true,
+      "method": "rejection_sampling",
+      "new_audit_seconds": 0.012912458005303051,
+      "full_loop_seconds": 0.7714644580046297
+    },
+    {
+      "dataset": "gas",
+      "trial": 4,
+      "Q": 5,
+      "correct": true,
+      "immediate_repeats": 0,
+      "posterior_and_question_trajectory_identical": true,
+      "method": "rejection_sampling",
+      "new_audit_seconds": 0.008575375002692454,
+      "full_loop_seconds": 0.4761517079969053
+    },
+    {
+      "dataset": "4d100k",
+      "trial": 0,
+      "Q": 16,
+      "correct": true,
+      "immediate_repeats": 1,
+      "posterior_and_question_trajectory_identical": true,
+      "method": "exact_geometry",
+      "new_audit_seconds": 0.34237808299803874,
+      "full_loop_seconds": 6.3552025409953785
+    },
+    {
+      "dataset": "4d100k",
+      "trial": 1,
+      "Q": 19,
+      "correct": true,
+      "immediate_repeats": 1,
+      "posterior_and_question_trajectory_identical": true,
+      "method": "exact_geometry",
+      "new_audit_seconds": 0.2750087079984951,
+      "full_loop_seconds": 8.326048540999182
+    },
+    {
+      "dataset": "4d100k",
+      "trial": 2,
+      "Q": 20,
+      "correct": true,
+      "immediate_repeats": 0,
+      "posterior_and_question_trajectory_identical": true,
+      "method": "exact_geometry",
+      "new_audit_seconds": 0.1855654160026461,
+      "full_loop_seconds": 7.545479458000045
+    },
+    {
+      "dataset": "4d100k",
+      "trial": 3,
+      "Q": 23,
+      "correct": true,
+      "immediate_repeats": 2,
+      "posterior_and_question_trajectory_identical": true,
+      "method": "exact_geometry",
+      "new_audit_seconds": 0.38815804100158857,
+      "full_loop_seconds": 10.816874707998068
+    },
+    {
+      "dataset": "4d100k",
+      "trial": 4,
+      "Q": 13,
+      "correct": true,
+      "immediate_repeats": 0,
+      "posterior_and_question_trajectory_identical": true,
+      "method": "exact_geometry",
+      "new_audit_seconds": 0.4530937079980504,
+      "full_loop_seconds": 6.008912290999433
+    },
+    {
+      "dataset": "4d100k",
+      "trial": 38,
+      "Q": 21,
+      "correct": true,
+      "immediate_repeats": 0,
+      "posterior_and_question_trajectory_identical": true,
+      "method": "exact_geometry",
+      "new_audit_seconds": 0.3694947499971022,
+      "full_loop_seconds": 10.37485191700398
+    },
+    {
+      "dataset": "4d100k",
+      "trial": 43,
+      "Q": 31,
+      "correct": true,
+      "immediate_repeats": 3,
+      "posterior_and_question_trajectory_identical": true,
+      "method": "exact_geometry",
+      "new_audit_seconds": 0.463657250002143,
+      "full_loop_seconds": 17.74979816699488
+    }
+  ],
+  "caveat": "Small regression check, not a population-accuracy estimate. Historical slow cases use the completed audit-budget extension as the correctness comparator."
+}

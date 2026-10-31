@@ -1,0 +1,91 @@
+Geometric posterior certificate
+
+Assumptions
+The prior is uniform on u>=0, sum(u)=1. The database coordinates are the stored
+float32 values used by the backend. Each answer independently flips its true
+comparison with the fixed configured theta, 0<theta<1/2. The geometric code uses
+the exact rational value of that configured binary64 theta. This is a posterior
+and prior-average statement, not a guarantee conditional on every fixed true u.
+
+Geometry
+For four attributes, substitute u4=1-u1-u2-u3. All relevant inequalities become
+rational halfspaces in three dimensions. Multiplying binary32 coordinates by a
+common power of two makes the coefficients integers without approximation.
+
+An integer homogeneous vertex (X,Y,Z,W), W>0, represents (X/W,Y/W,Z/W).
+Side predicates, intersection construction and polygon orientation use Python's
+unbounded integers. Exact clipping partitions each full-dimensional convex cell
+into complementary children whose overlap has zero volume. Induction over the
+answered comparison planes gives a partition of the whole utility simplex.
+
+The proposed winner's territory is constructed by the inequalities against ALL
+database points. Floating computation may suggest which inequalities to process
+first. Every inequality is subsequently checked against every current vertex,
+and violated ones are clipped exactly. A final exact pass verifies all database
+constraints. Missing, reordered or inaccurate floating hints cannot remove a
+required constraint or justify an acceptance.
+
+Inactive points and regions missed by SMC are not excluded. Exact duplicate
+proposed points or unsupported geometries are referred to the sampling fallback,
+rather than relying on an implicit positive-volume tie convention.
+
+Likelihood integration
+Group repeated observations of the same point pair. If the group has a votes for
+one side and b for the other, its common factor is theta^min(a,b)*(1-theta)^max(a,b).
+After cancelling these common factors in the posterior ratio, the relative
+likelihood is 1 on its majority side and (theta/(1-theta))^abs(a-b) on the other.
+Tied groups cancel entirely. On each partition cell, all these signs and hence
+the likelihood are constant. Sum volume times likelihood on the whole simplex
+to obtain D, and on the proposed winner's territory to obtain N. P(winner|H)=N/D.
+
+Arithmetic enclosure
+An outward-oriented convex polytope's volume is the sum of oriented triangular
+surface determinants divided by six. Each signed rational determinant term is
+rounded separately down/up to a multiple of 2^-128. These directed bounds are
+added, including correctly directed negative terms. Multiplication by positive
+exact likelihood weights and summation are also enclosed outwards. Thus:
+    NL <= N <= NU,   DL <= D <= DU,   DL>0,
+    NL/DU <= P(winner|H) <= NU/DL.
+The posterior bounds and acceptance threshold are compared as exact fractions.
+Printed decimal probabilities are informational only. Clamping the posterior
+upper bound to 1 uses the mathematical fact that a probability cannot exceed 1.
+
+Acceptance and fallback
+For delta=.01, a geometric lower bound >=.991 certifies. A geometric upper bound
+<.991 says to continue asking. Unresolved bounds, arithmetic/geometry failures,
+unsupported dimensions or exhausted compute budgets cause sampling fallback.
+They never produce a geometric acceptance.
+
+Structural checks include closed outward-oriented boundaries, coplanarity,
+supporting faces and Euler characteristics. Geometry checks and finite budgets
+can fail on difficult instances, so the algorithm is a partial certifier.
+
+Overall risk with adaptive questions/stopping
+Under the stated prior/noise model, a geometry-certified return has conditional
+posterior error <=.9*delta. The sampling fallback retains its existing .1*delta
+total erroneous-acceptance allocation, spread over at most121 audit calls and
+four fixed checkpoints. Geometry-only calls may consume call indices but never
+increase that maximum or reset the sampling budget. Conditioning on any selected
+history, fresh audit draws follow the same fixed-history posterior (under the
+sampling backend's ideal-continuous-RNG/real-arithmetic assumptions).
+
+For any return outside the bad sampling-acceptance event, posterior error is at
+most .9*delta. Adding the probability of that bad event gives total erroneous-
+return probability <=delta. Thus adaptive question selection and early stopping
+do not require a new union bound over geometric calls. The hybrid process as a
+whole still has the delta bound; do not report the geometry-only .9*delta bound
+as if it covered possible sampling fallback calls.
+
+Finite qmax and compute budgets may cause abstention. Certification of returns
+does not imply almost-sure termination with an answer, a bound on E[Q], optimal
+question selection, or correctness under a misspecified prior/noise model.
+
+Validation
+See tests/ and validation/. Besides analytic fixtures, the initial two histories
+were integrated in forward/reverse plane order with higher precision. Separately
+summed, unrounded rational volumes conserve total volume exactly, and unrounded
+weighted integrals have identical rational hashes across both plane orders.
+The release regression reruns the complete noisy loop on 12 paired real-data
+users. It checks question/posterior trajectory identity, Q, correctness, semantic
+immediate-repeat counts, and terminal quota compliance. This is not a population
+accuracy experiment or a claim that geometry always beats sampling in runtime.
