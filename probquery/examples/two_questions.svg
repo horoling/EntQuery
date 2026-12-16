@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="1200" viewBox="0 0 1100 1200" role="img" aria-labelledby="title desc"><title id="title">Correct answers can lead to wrong returns</title><desc id="desc">At a true error rate of 2%, two early paths already give a wrong-return probability of 10.19616%. The algorithm assumes 5%.</desc>
+<rect x="0" y="0" width="1100" height="1200" rx="0" fill="white"/>
+<text x="36" y="48" font-family="Arial, Helvetica, sans-serif" font-size="37" font-weight="700" fill="#102e45" text-anchor="start">Correct answers can lead to a wrong return</text>
+<text x="37" y="84" font-family="Arial, Helvetica, sans-serif" font-size="23" font-weight="400" fill="#102e45" text-anchor="start">The algorithm assumes 5% error per answer. It returns A when P(A) reaches 90%.</text>
+<rect x="36" y="134" width="246" height="54" rx="0" fill="#dbe8f6"/>
+<text x="159.0" y="169" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="700" fill="#102e45" text-anchor="middle">L   0.48%</text>
+<rect x="282" y="134" width="527" height="54" rx="0" fill="#ffedbd"/>
+<text x="545.5" y="169" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="700" fill="#102e45" text-anchor="middle">A   89.60%</text>
+<rect x="809" y="134" width="255" height="54" rx="0" fill="#dbe8f6"/>
+<text x="936.5" y="169" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="700" fill="#102e45" text-anchor="middle">R   9.92%</text>
+<path d="M282 126v70" fill="none" stroke="#102e45" stroke-width="3" stroke-dasharray="none"/>
+<text x="282" y="119" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="700" fill="#102e45" text-anchor="middle">Q1</text>
+<path d="M809 126v70" fill="none" stroke="#102e45" stroke-width="3" stroke-dasharray="none"/>
+<text x="809" y="119" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="700" fill="#102e45" text-anchor="middle">Q2</text>
+<text x="36" y="218" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="400" fill="#102e45" text-anchor="start">Only the middle group wants A. Each question asks which side the user prefers.</text>
+<text x="1063" y="218" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="400" fill="#486075" text-anchor="end">Not to scale</text>
+<rect x="36" y="242" width="1028" height="103" rx="10" fill="#f3f6fa"/>
+<text x="55" y="274" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="700" fill="#102e45" text-anchor="start">Q1</text>
+<text x="115" y="274" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="700" fill="#ae3520" text-anchor="start">Right   →   P(A) = 90.01%   →   return A</text>
+<text x="55" y="320" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="700" fill="#102e45" text-anchor="start">Q1</text>
+<text x="115" y="320" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="700" fill="#102e45" text-anchor="start">Left     →   P(A) = 82.47%   →   ask Q2</text>
+<text x="600" y="274" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="700" fill="#102e45" text-anchor="start">Q2</text>
+<text x="655" y="274" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="700" fill="#ae3520" text-anchor="start">Left    →   90.28%   →   return A</text>
+<text x="600" y="320" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="700" fill="#102e45" text-anchor="start">Q2</text>
+<text x="655" y="320" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="400" fill="#102e45" text-anchor="start">Right  →   keep asking</text>
+<text id="heading" x="36" y="396" font-family="Arial, Helvetica, sans-serif" font-size="29" font-weight="700" fill="#102e45" text-anchor="start">Follow the answers at a true error rate of 2%</text>
+<path d="M748 389h35" fill="none" stroke="#006b59" stroke-width="5" stroke-dasharray="none"/>
+<text x="793" y="396" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="700" fill="#006b59" text-anchor="start">Correct</text>
+<path d="M897 389h35" fill="none" stroke="#486075" stroke-width="3" stroke-dasharray="7 5"/>
+<text x="942" y="396" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="700" fill="#486075" text-anchor="start">Mistake</text>
+<rect x="36" y="421" width="502" height="358" rx="12" fill="#f4f8f9"/>
+<text x="56" y="458" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="700" fill="#102e45" text-anchor="start">R users  ·  9.92%</text>
+<text x="56" y="491" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="400" fill="#486075" text-anchor="start">Truthful answers go right at both cuts.</text>
+<text x="53" y="574" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="700" fill="#102e45" text-anchor="start">Q1</text>
+<path d="M93 565V525H376" fill="none" stroke="#006b59" stroke-width="4" stroke-dasharray="none"/>
+<text id="R1" x="112" y="554" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="700" fill="#006b59" text-anchor="start">Right  0.98</text>
+<path d="M93 565V610H209" fill="none" stroke="#486075" stroke-width="2.5" stroke-dasharray="7 4"/>
+<text id="R2" x="106" y="600" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="700" fill="#486075" text-anchor="start">Left  0.02</text>
+<text x="216" y="618" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="700" fill="#102e45" text-anchor="start">Q2</text>
+<path d="M253 610V581H376" fill="none" stroke="#486075" stroke-width="2.5" stroke-dasharray="7 4"/>
+<text id="R3" x="259" y="573" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="700" fill="#486075" text-anchor="start">Left  0.02</text>
+<path d="M253 610V647H376" fill="none" stroke="#006b59" stroke-width="4" stroke-dasharray="none"/>
+<text id="R4" x="259" y="638" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="700" fill="#006b59" text-anchor="start">Right  0.98</text>
+<rect x="376" y="506" width="148" height="39" rx="7" fill="#fce5df"/>
+<text x="450" y="532" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="700" fill="#ae3520" text-anchor="middle">A  ·  wrong</text>
+<rect x="376" y="562" width="148" height="39" rx="7" fill="#fce5df"/>
+<text x="450" y="588" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="700" fill="#ae3520" text-anchor="middle">A  ·  wrong</text>
+<text x="450" y="654" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="700" fill="#486075" text-anchor="middle">Continue</text>
+<path d="M56 680h462" fill="none" stroke="#c4d3db" stroke-width="2" stroke-dasharray="none"/>
+<text x="56" y="712" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="400" fill="#102e45" text-anchor="start">Probability of either early wrong return</text>
+<text id="Rsum" x="56" y="752" font-family="Arial, Helvetica, sans-serif" font-size="26" font-weight="700" fill="#102e45" text-anchor="start">0.98 + 0.02 × 0.02 = 0.9804</text>
+<rect x="562" y="421" width="502" height="358" rx="12" fill="#f4f8f9"/>
+<text x="582" y="458" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="700" fill="#102e45" text-anchor="start">L users  ·  0.48%</text>
+<text x="582" y="491" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="400" fill="#486075" text-anchor="start">Truthful answers go left at both cuts.</text>
+<text x="579" y="574" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="700" fill="#102e45" text-anchor="start">Q1</text>
+<path d="M619 565V525H902" fill="none" stroke="#486075" stroke-width="2.5" stroke-dasharray="7 4"/>
+<text id="L1" x="638" y="554" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="700" fill="#486075" text-anchor="start">Right  0.02</text>
+<path d="M619 565V610H735" fill="none" stroke="#006b59" stroke-width="4" stroke-dasharray="none"/>
+<text id="L2" x="632" y="600" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="700" fill="#006b59" text-anchor="start">Left  0.98</text>
+<text x="742" y="618" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="700" fill="#102e45" text-anchor="start">Q2</text>
+<path d="M779 610V581H902" fill="none" stroke="#006b59" stroke-width="4" stroke-dasharray="none"/>
+<text id="L3" x="785" y="573" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="700" fill="#006b59" text-anchor="start">Left  0.98</text>
+<path d="M779 610V647H902" fill="none" stroke="#486075" stroke-width="2.5" stroke-dasharray="7 4"/>
+<text id="L4" x="785" y="638" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="700" fill="#486075" text-anchor="start">Right  0.02</text>
+<rect x="902" y="506" width="148" height="39" rx="7" fill="#fce5df"/>
+<text x="976" y="532" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="700" fill="#ae3520" text-anchor="middle">A  ·  wrong</text>
+<rect x="902" y="562" width="148" height="39" rx="7" fill="#fce5df"/>
+<text x="976" y="588" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="700" fill="#ae3520" text-anchor="middle">A  ·  wrong</text>
+<text x="976" y="654" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="700" fill="#486075" text-anchor="middle">Continue</text>
+<path d="M582 680h462" fill="none" stroke="#c4d3db" stroke-width="2" stroke-dasharray="none"/>
+<text x="582" y="712" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="400" fill="#102e45" text-anchor="start">Probability of either early wrong return</text>
+<text id="Lsum" x="582" y="752" font-family="Arial, Helvetica, sans-serif" font-size="26" font-weight="700" fill="#102e45" text-anchor="start">0.02 + 0.98 × 0.98 = 0.9804</text>
+<rect x="36" y="799" width="1028" height="92" rx="12" fill="#102e45"/>
+<text x="56" y="835" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="400" fill="white" text-anchor="start">Wrong returns in the first two rounds, across all users</text>
+<text id="total" x="56" y="874" font-family="Arial, Helvetica, sans-serif" font-size="30" font-weight="700" fill="#ffdc88" text-anchor="start">(9.92% + 0.48%) × 0.9804 = 10.19616%</text>
+<text x="36" y="941" font-family="Arial, Helvetica, sans-serif" font-size="28" font-weight="700" fill="#102e45" text-anchor="start">Fewer mistakes lead to more early wrong returns</text>
+<text x="37" y="981" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="700" fill="#486075" text-anchor="start">True error</text>
+<text x="183" y="981" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="700" fill="#486075" text-anchor="start">Early wrong returns</text>
+<text x="514" y="981" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="700" fill="#486075" text-anchor="start">Share of all users</text>
+<text x="37" y="1016" font-family="Arial, Helvetica, sans-serif" font-size="23" font-weight="700" fill="#102e45" text-anchor="start">5%</text>
+<text x="183" y="1016" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="400" fill="#102e45" text-anchor="start">10.4% × 0.9525</text>
+<path d="M514 1009h373" fill="none" stroke="#dbe5eb" stroke-width="2" stroke-dasharray="none"/>
+<circle cx="573.3599999999999" cy="1009" r="9" fill="#006b59"/>
+<text x="1059" y="1016" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="700" fill="#006b59" text-anchor="end">9.90600%</text>
+<text x="37" y="1064" font-family="Arial, Helvetica, sans-serif" font-size="23" font-weight="700" fill="#102e45" text-anchor="start">2%</text>
+<text x="183" y="1064" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="400" fill="#102e45" text-anchor="start">10.4% × 0.9804</text>
+<path d="M514 1057h373" fill="none" stroke="#dbe5eb" stroke-width="2" stroke-dasharray="none"/>
+<circle cx="735.8496" cy="1057" r="9" fill="#ae3520"/>
+<text x="1059" y="1064" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="700" fill="#ae3520" text-anchor="end">10.19616%</text>
+<text x="37" y="1112" font-family="Arial, Helvetica, sans-serif" font-size="23" font-weight="700" fill="#102e45" text-anchor="start">0%</text>
+<text x="183" y="1112" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="400" fill="#102e45" text-anchor="start">10.4% × 1.0000</text>
+<path d="M514 1105h373" fill="none" stroke="#dbe5eb" stroke-width="2" stroke-dasharray="none"/>
+<circle cx="849.9999999999998" cy="1105" r="9" fill="#ae3520"/>
+<text x="1059" y="1112" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="700" fill="#ae3520" text-anchor="end">10.40000%</text>
+<path d="M626.0 991v140" fill="none" stroke="#102e45" stroke-width="2" stroke-dasharray="4 4"/>
+<text x="626.0" y="1150" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="700" fill="#102e45" text-anchor="middle">10% limit</text>
+<text x="514" y="1150" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" fill="#486075" text-anchor="middle">9.8%</text>
+<text x="850" y="1150" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" fill="#486075" text-anchor="middle">10.4%</text>
+<text x="36" y="1183" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" fill="#486075" text-anchor="start">Later wrong returns can only increase these percentages. The 2% case already exceeds the limit.</text></svg>
