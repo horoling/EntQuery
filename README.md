@@ -4,6 +4,7 @@ ProbQuery identifies a user's best tuple through pairwise comparisons. This repo
 
 ## Start here
 
+- [Two questions on a line](probquery/examples/README.md) shows how a 90% accuracy target can fail when users make fewer mistakes than assumed.
 - [Implementation and setup](probquery/README.md) covers the two-dimensional solver, the high-dimensional interaction loop and geometric stopping checks.
 - [Interactive example](probquery/examples/counterexample_162.html) follows two truthful answers that lead to a wrong return. Download the HTML file and open it in a browser. It works offline.
 - [Appendix C verification](probquery/scripts/audit_uniform_prior_99_20261216.py) checks the separate uniform-prior example using exact arithmetic.

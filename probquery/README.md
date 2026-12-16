@@ -4,7 +4,7 @@ Source and worked examples for the CSIT6910A report on interactive best tuple re
 
 ## Start here
 
-[Two correct answers lead to a wrong return](examples/README.md) walks through the 130-ranking example in two rounds.
+[Two questions on a line](examples/README.md) explains the 90% accuracy counterexample from the group meeting. [Check the calculation](examples/check_90.py) with standard Python.
 
 [Download the interactive example](examples/counterexample_162.html) and open it locally in a browser. Select each answer in turn. The slider changes the true error rate while the algorithm keeps using 5%. The example uses a discrete prior on 162 rankings. The separate proof in Appendix C uses a uniform prior on the three-dimensional simplex.
 

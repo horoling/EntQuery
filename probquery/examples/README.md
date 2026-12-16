@@ -1,47 +1,56 @@
-# Two correct answers lead to a wrong return
+# Fewer user errors can lead to more wrong returns
 
-The user prefers **B₁**. The algorithm allows for a 5% chance of error in each answer and stops at 99% confidence. Watch what happens when the user answers both questions correctly.
+The algorithm assumes a **5%** error rate and returns a tuple once its estimated probability reaches **90%**. Suppose users actually err only **2%** of the time. Does accuracy still reach 90%?
 
-| Question | User's answer | An A user would choose | A B₁ user would choose |
-|---|---|---|---|
-| A or P₁ | P₁ | A | P₁ |
-| K or B₁ | B₁ | B₁ | B₁ |
+**No. Two ways to return the wrong tuple already account for 10.19616% of users and answer histories.**
 
-The first answer favors B₁ over A by a factor of 19 (0.95 / 0.05). But A started with 95.548% of the prior probability and B₁ with just 0.034%. Even after that answer, A is still about 148 times as likely as B₁.
+## Two questions on a line
 
-**The second answer rules against most other users while leaving the odds between A and B₁ unchanged.** A now has 99.055% of the probability. The algorithm returns A.
+Group users by where their best tuple lies. Only the middle group wants tuple A.
 
-## The overall error exceeds 1%
+| Group | Share of users | Truthful answer to Q1 | Truthful answer to Q2 |
+|---|---:|---|---|
+| L | 0.48% | Left | Left |
+| A | 89.60% | Right | Left |
+| R | 9.92% | Right | Right |
 
-One wrong return alone would be consistent with 99% accuracy. Here, 36 different user types, B₁ through B₃₆, all receive A when they answer truthfully. Together they account for 36 × 0.034% = **1.224%** of users.
+Q1 separates **L** from **A and R**. Only a left answer leads to Q2, which separates **L and A** from **R**.
 
-Even if each answer independently has a 1% chance of error, these users sometimes give only correct answers. Counting just those paths gives a wrong-return probability of **at least 1.01189%**. So using 5% as the error rate when it is only an upper bound can miss the 99% accuracy target.
+- **An R user answers right.** The answer is correct, but it fits A just as well. A rises from 89.60% to **90.01%**. The algorithm returns A immediately.
+- **An L user answers left twice.** The first answer lowers A to **82.47%**. The second answer favors both L and A over R. A rebounds to **90.28%**. The algorithm returns A again.
 
-This example uses the earlier top-32 selection rule without the progress guard and a discrete prior over 130 rankings. The [162-ranking example](counterexample_162.html) includes the guard. Appendix C of the report treats a uniform prior separately.
+If everyone answers correctly, all L and R users get the wrong tuple. Together they make up **10.40%** of users. An occasional mistake can send a user down the remaining branch, left then right, where the algorithm asks more questions.
+
+## The 2% calculation
+
+With independent errors, each truthful answer has probability 0.98 and each mistake has probability 0.02.
+
+| Group | Right on Q1 | Left on both questions | Either early return |
+|---|---:|---:|---:|
+| R | 0.98 | 0.02 × 0.02 | 0.9804 |
+| L | 0.02 | 0.98 × 0.98 | 0.9804 |
+
+Both early returns are wrong for these groups. Even if every later return is correct, the wrong-return probability is at least
+
+**(9.92% + 0.48%) × 0.9804 = 10.19616%.**
+
+Accuracy is therefore at most **89.80384%**. At a true rate of 5%, the assumed probabilities match the model and the 90% threshold gives at least 90% accuracy over users and answers with unlimited rounds. Knowing only that the error rate is *at most* 5% does not give the same guarantee.
+
+This is the group meeting example with the restricted question pool. The report's two-dimensional solver considers all adjacent boundaries and can choose a different first question. [Appendix C](../scripts/audit_uniform_prior_99_20261216.py) verifies the related three-dimensional construction with a 99% target.
 
 <details>
-<summary>Check the numbers and the question order</summary>
+<summary>Reproduce the posterior probabilities and question order</summary>
 
-Each row describes users by their best tuple. Unspecified group members follow increasing index order.
+Use the initial percentages as weights. Each answer multiplies agreeing weights by 0.95 and disagreeing weights by 0.05. Divide A's weight by the sum of all three.
 
-| Type | Prior per type | Preference, best first |
-|---|---:|---|
-| A | 95.548% | A, all B, K, all P |
-| Pᵢ | 0.035% | Pᵢ, A, K, all B, remaining P |
-| Bᵢ | 0.034% | Bᵢ, Pᵢ, A, K, remaining B, remaining P |
-| K | 0.036% | K, A, all B, all P |
+| Answers | L weight | A weight | R weight | Probability of A |
+|---|---:|---:|---:|---:|
+| Right | 0.024 | 85.12 | 9.424 | 90.01% |
+| Left | 0.456 | 4.48 | 0.496 | 82.47% |
+| Left, left | 0.4332 | 4.256 | 0.0248 | 90.28% |
 
-There are 64 indices in each group. With one coordinate unit vector per tuple, assigning weights 130 down to 1 in each ranking and normalizing gives these preferences.
-
-Initially the 32 most probable tuples are A, K and P₁ through P₃₀. No B tuple is available. For each pair let s be the probability of preferring the first tuple before answer errors. Each type has one ranking, so the score is 1.8s(1−s). We maximize it over pairs among the current top 32 and all previously asked pairs. Ties within 10⁻¹⁰ use the first pair in ID order (A, P group, K, B group).
-
-A versus P₁ wins the first tie. After P₁ is chosen, B₁ enters the pool and K versus B₁ scores highest. Give each agreement a weight multiplier of 19 and each disagreement a multiplier of 1. A and P₁ agree once each, B₁ twice, and all remaining types zero times. In units of 1/100000 the posterior for A is
-
-    95548 × 19 / (95548 × 19 + 35 × 19 + 34 × 19² + 4383)
-    = 907706 / 916367 ≈ 99.055%.
-
-The 36 wrong paths have lengths 2 through 36, with length 36 occurring twice. For a path of length t, the probability of no mistakes is 0.99ᵗ at a true error rate of 1%. Summing 0.00034 × 0.99ᵗ over these paths gives 0.01011891157.
-
-Run [check_130.py](check_130.py) with Python 3 to reproduce the choices and exact probability checks. The script enumerates every type's truthful path. It uses no random samples.
+Run [check_90.py](check_90.py) with Python 3. It constructs 653 two-dimensional tuples under a uniform prior, scores pairs among the top 32 candidates plus past questions, and checks both selected cuts and the progress guard using exact arithmetic. The three groups summarize the resulting intervals.
 
 </details>
+
+Other examples include the [130-ranking calculation](rankings_130.md) and the [interactive 162-ranking example](counterexample_162.html).
