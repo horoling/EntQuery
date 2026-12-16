@@ -1,7 +1,32 @@
-# EntQuery
+# ProbQuery
 
-最新版噪声在线流程位于 [`certified/`](certified/README.md)。它保留逐票后验更新和已有复问策略，最终返回时优先使用严格几何认证；计算失败、超出预算或维度不支持时，回退到原来的独立采样认证。
+ProbQuery identifies a user's best tuple through pairwise comparisons. This repository contains the code and worked examples for *Further Advances on Interactive Best-Tuple Retrieval with Error-prone Users*.
 
-2026-10-31 更新：4D 几何认证使用精确整数构造和有方向舍入的概率上下界，不依赖 SMC 粒子的置信度来宣布正确。2D 等其他维度沿用采样认证。完整使用方法、理论范围和验证结果见 [`certified/README.md`](certified/README.md)。
+## Start here
 
-原 `build.sh`、`src/`、`tests/` 中的历史基线入口保持原样。本次可运行发布单独收录所需的最新后端依赖，避免混入尚未提交的其他实验修改。
+- [Implementation and setup](probquery/README.md) covers the two-dimensional solver, the high-dimensional interaction loop and geometric stopping checks.
+- [Interactive example](probquery/examples/counterexample_162.html) follows two truthful answers that lead to a wrong return. Download the HTML file and open it in a browser. It works offline.
+- [Appendix C verification](probquery/scripts/audit_uniform_prior_99_20261216.py) checks the separate uniform-prior example using exact arithmetic.
+
+## Quick start
+
+From the repository root, use Python 3 with NumPy installed.
+
+```sh
+cd probquery
+python3 demo.py
+python3 src/EntQuery/unified/tests/test_unified_core.py
+python3 scripts/audit_uniform_prior_99_20261216.py
+```
+
+The demo uses a small, explicitly enumerated prior. Both sessions return tuple 1. The no error session asks two questions, and the random error session asks three given the scripted answers.
+
+## Question selection
+
+With no error, ProbQuery ranks questions by the expected number of candidates eliminated. With random error, it ranks them by the expected probability mass transferred between candidates. In higher dimensions, a progress check can replace the proposed question with a comparison of the two most likely candidates.
+
+## Scope and earlier work
+
+The [report release](probquery/) contains the algorithm core, examples and tests. Benchmark datasets, user histories, the archived sampling server and third-party baseline programs are excluded. The timing experiments require those additional resources.
+
+The repository retains its original EntQuery name. The [earlier certified implementation](certified/README.md), root build scripts and older experimental sources document earlier versions. Use the code under [probquery/](probquery/) for the report.
