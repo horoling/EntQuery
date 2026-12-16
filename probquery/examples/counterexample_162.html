@@ -1,0 +1,64 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Two truthful answers and a wrong return | ProbQuery</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f7f2;color:#142d3d;font:17px/1.6 system-ui,sans-serif}main{max-width:810px;margin:auto;padding:38px 22px 80px}
+h1,h2{font-family:Georgia,serif;line-height:1.12;letter-spacing:-.02em}h1{font-size:clamp(34px,6vw,52px);margin:14px 0}h2{font-size:29px;margin:38px 0 16px}
+.k{color:#076859;font-weight:700;text-transform:uppercase;font-size:12px;letter-spacing:.15em}aside{padding:14px 20px;border-left:4px solid #137366;background:#e6f2ed}article{background:white;border:1px solid #d6dedb;border-radius:13px;padding:20px;margin:20px 0}
+button{font:inherit;font-size:14px;padding:8px 13px;border:1px solid #b8c6c4;background:white;color:#14324a;border-radius:20px;cursor:pointer}
+[aria-pressed=true]{background:#124f52;color:white}nav{display:flex;gap:6px;flex-wrap:wrap}
+table{width:100%;font-variant-numeric:tabular-nums;border-collapse:collapse;font-size:15px}th,td{padding:9px 3px;text-align:right;border-bottom:1px solid #dae0dd}th:first-child,td:first-child{text-align:left}
+strong,output{color:#09675c;font-weight:700}.bad{color:#963924}
+input{width:100%;accent-color:#14685e}summary{cursor:pointer;font-weight:600}small{font-size:14px}details{margin-top:1em}a{color:#105c6b}
+@media(max-width:520px){article{padding:12px}table{font-size:13px}main{padding:24px 14px}}
+</style>
+<main>
+<div class="k">ProbQuery &nbsp; / &nbsp; Worked example &nbsp; / &nbsp; 162 tuples</div>
+<h1>Two truthful answers and a wrong return</h1>
+<p>A user prefers B₁ above all other tuples. Both answers are correct. Still, after the second answer, ProbQuery assigns more than 99% probability to A and stops.</p>
+<aside><b>One-minute explanation.</b> The first answer favors B₁ over A. The second answer fits both rankings. B₁ gains a factor of 19 over A, but A started with 94,605 units to B₁’s 33. Even after both answers, A still has over 150 times the weight of B₁. The system stops too early.<br><br>This example uses a <b>nonuniform discrete prior</b>. Appendix C of the report gives a separate construction for the uniform prior. Both calculations use exact probabilities and no round limit.</aside>
+<h2>1. The initial probabilities</h2>
+<p>There are 162 possible rankings, one for each best tuple. Think of the prior as 100,000 units of weight. A starts with 94,605 units. Each of 80 tuples Pᵢ starts with 34, K starts with 35, and each of 80 tuples Bᵢ starts with 33.</p>
+<details><summary>Preference orders and question selection</summary>
+<p>Within each group, list tuples in increasing index order and omit any already listed. The ranking of a user is determined by the best tuple.</p>
+<ul><li>A → all B → K → all P</li><li>Pᵢ → A → K → all B → remaining P</li><li>K → A → all B → all P</li><li>Bᵢ → Pᵢ → A → K → remaining B → remaining P</li></ul>
+<p>Use the 162 coordinate unit vectors as tuples. Assign utility weights 162 down to 1 in ranking order and divide by their sum. The question pool contains pairs of the 32 most likely tuples and previously asked pairs. For a question whose one side has probability s, the score is 1.8s(1−s). Ties within 10⁻¹⁰ follow pair order using A, P₁ through P₈₀, K, then B₁ through B₈₀. The progress guard never replaces a selected pair along the paths used here.</p></details>
+<h2>2. The answers of a B₁ user</h2>
+<p>The algorithm assumes an error rate of 5%. A ranking consistent with an answer receives a factor of 0.95, and an inconsistent ranking receives 0.05. Dividing both factors by 0.05 gives equivalent factors of 19 and 1.</p>
+<article>
+<nav><button>Before asking</button><button>1 · P₁ over A</button><button>2 · B₁ over K</button></nav>
+<p id="explain"></p>
+<table><thead><tr><th>Best tuple</th><th>Factor</th><th>Weight</th><th>Probability</th></tr></thead><tbody id="rows"></tbody></table>
+<p id="result" aria-live="polite"></p>
+<small>Each probability is its row weight divided by the sum of all four weights. The last row combines the other 159 rankings.</small>
+</article>
+<h2>3. From one user to a population bound</h2>
+<p>For each user type B₁ through B₅₂, the algorithm returns A if every answer is truthful. The path lengths are 2, 3, …, 52, 52. Each type has prior probability 33/100,000. If the true independent error rate is ν, a path of length q is truthful with probability (1−ν)<sup>q</sup>.</p>
+<article><label for="rate">True error rate &nbsp; <output id="rateText"></output></label>
+<input type="range" id="rate" min="0" max="5" value="2" step=".1">
+<nav><button onclick="change(2)">2% · lower rate</button><button onclick="change(5)">5% · matched rate</button></nav>
+<p>Wrong-return probability from these 52 paths alone<br><output id="error"></output></p>
+<p>Upper bound on overall accuracy<br><output id="bound"></output></p>
+<small id="context"></small></article>
+<p>The 52 events involve distinct user types, so their probabilities add. Other histories can only increase the probability of a wrong return. At 2%, these paths alone exceed the 1% error budget. At 5%, the assumed model is correct and the stopping theorem guarantees at least 99% accuracy. The slider shows a bound, not measured accuracy.</p>
+<small>Reproducibility &nbsp; · &nbsp; <a href="../scripts/audit_mass_guard_monotonicity_20261121.py">Exact path verification</a> &nbsp; · &nbsp; <a href="../scripts/audit_uniform_prior_99_20261216.py">Uniform-prior verification</a></small>
+</main>
+<script>
+const byId=id=>document.getElementById(id), steps=document.querySelectorAll('article:first-of-type button');
+function show(t){
+ steps.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===t)));
+ const f=[[1,1,1,1],[1,19,19,1],[19,19,361,1]][t],w=[94605,34,33,5328].map((v,i)=>v*f[i]),total=w.reduce((a,b)=>a+b);
+ byId('explain').textContent=['The prior favors A, but its probability is below the 99% stopping threshold.','Only the P₁ and B₁ rankings prefer P₁ to A. B₁ now enters the question pool.','Both the A and B₁ rankings prefer B₁ to K. A agrees with one answer and B₁ agrees with both. The initial advantage of A outweighs the extra factor of 19 for B₁.'][t];
+ byId('rows').innerHTML=w.map((v,i)=>'<tr><td>'+['A','P₁','B₁','Others'][i]+'</td><td>×'+f[i]+'</td><td>'+v.toLocaleString('en-US')+'</td><td>'+(100*v/total).toFixed(5)+'%</td></tr>').join('');
+ byId('result').textContent='P(A) = '+w[0].toLocaleString('en-US')+' / '+total.toLocaleString('en-US')+(w[0]/total>=.99?' ≥ 99%. Return A. The true best tuple is B₁.':' < 99%. Continue.');
+ byId('result').className=t===2?'bad':'';
+}
+steps.forEach((b,i)=>b.onclick=()=>show(i));show(2);
+function change(rate){
+ byId('rate').value=rate;byId('rateText').textContent=rate+'%';
+ const lower=33/100000*Array.from({length:52},(_,i)=>(1-rate/100)**Math.min(i+2,52)).reduce((a,b)=>a+b);
+ byId('error').textContent=(100*lower).toFixed(6)+'%';byId('bound').textContent=(100*(1-lower)).toFixed(6)+'%';
+ byId('context').textContent=lower>.01?'The fixed 99% threshold fails to deliver 99% accuracy at this rate.':'These paths alone do not establish a violation at this rate.';
+}
+byId('rate').oninput=e=>change(Number(e.target.value));change(2);
+</script></html>
